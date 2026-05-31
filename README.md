@@ -12,6 +12,7 @@
 - **Traffic light verdict** — 🔴 Likely Scam / 🟡 Be Careful / 🟢 Looks Safe
 - **Plain-language summary** — fits on one smartphone screen, no jargon
 - **Scrollable details** — reasoning shown below for those who want it
+- **Demo or live analysis** — use instant simulated results, or opt into Claude vision analysis with your own API key
 - **25 languages** — Spanish, Chinese, Vietnamese, Tagalog, Korean, Arabic, and 19 more
 - **Senior UX** — large text, large touch targets, high contrast, WCAG AA compliant
 - **Dark mode** — auto-detects system preference, manual toggle available
@@ -29,30 +30,26 @@ open scamcheck.html
 
 ---
 
-## 🔌 Connecting a Real Backend
+## 🔌 Live Analysis
 
-The current app **simulates** analysis with a random demo result. To make it real, replace the `analyse()` function's simulation block with:
+By default, ScamCheck runs in **Demo** mode with simulated red/yellow/green results. Switch to **Live Claude** mode to analyze the screenshot with Anthropic's Messages API from your browser.
 
-### Option A — OpenAI Vision API
+The API key is used only for the current browser session and is not stored in `localStorage`.
+
+For a production deployment, put this call behind your own backend so API keys are never exposed in browser code.
+
+## 🔌 Backend Ideas
+
+### Option A — Vision API Proxy
 ```js
 const base64 = previewImg.src.split(',')[1];
-const response = await fetch('https://api.openai.com/v1/chat/completions', {
+const response = await fetch('/api/analyze-screenshot', {
   method: 'POST',
-  headers: { 'Authorization': 'Bearer YOUR_KEY', 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    model: 'gpt-4o',
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'text', text: 'Is this a scam? Reply with JSON: { "verdict": "red|yellow|green", "summary": "...", "reason": "..." }' },
-        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } }
-      ]
-    }]
-  })
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ image: base64 })
 });
 const data = await response.json();
-const result = JSON.parse(data.choices[0].message.content);
-showResult(result.verdict);
+showResult(data.verdict, data);
 ```
 
 ### Option B — SMS/MMS via Twilio
